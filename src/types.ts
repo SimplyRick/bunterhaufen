@@ -1,0 +1,74 @@
+export type GameVersion = 'retail' | 'forever'
+
+export type Role = 'tank' | 'healer' | 'dps'
+
+export type WowClass =
+  | 'Warrior'
+  | 'Paladin'
+  | 'Hunter'
+  | 'Rogue'
+  | 'Priest'
+  | 'Death Knight'
+  | 'Shaman'
+  | 'Mage'
+  | 'Warlock'
+  | 'Monk'
+  | 'Druid'
+  | 'Demon Hunter'
+  | 'Evoker'
+
+export interface VersionConfig {
+  id: GameVersion
+  /** Anzeigename, z. B. "Retail" → "WoW: Retail" */
+  label: string
+  guildName: string
+  guildUrl: string
+  /** Basis-URL der Armory für diese Version, z. B. für Charakter-Links */
+  armoryBase: string
+  /** Hat die Version Realms (Retail ja, Forever nein) */
+  hasRealms: boolean
+  /** Hauptakzent (Logo, aktive Tabs, Buttons) */
+  accent: string
+  /** Zweitakzent (Verlauf im Logo, Hover) */
+  accentSecondary: string
+}
+
+export interface Character {
+  name: string
+  /** Nur bei Versionen mit Realms (Retail); Forever ist realmlos */
+  realm?: string
+  className: WowClass
+}
+
+export type EventType = 'raid' | 'dungeon' | 'custom'
+
+/** Anmeldung eines Spielers auf der Warteliste, mit Haupt- und optionaler Alternativrolle */
+export interface Signup {
+  id: string
+  character: Character
+  main: Role
+  alt: Role | null
+  createdAt: string
+}
+
+export interface Raid {
+  id: string
+  type: EventType
+  title: string
+  /** Lokales Datum/Uhrzeit im Format YYYY-MM-DDTHH:mm */
+  start: string
+  /** Schwierigkeit bzw. Gruppengröße, bei Custom frei */
+  difficulty: string
+  slots: Record<Role, Character[]>
+  signups: Signup[]
+}
+
+export interface Streamer {
+  name: string
+  bio: string
+  platform: 'twitch' | 'youtube' | 'kick'
+  /** Direkter Link zum Kanal */
+  url: string
+  /** Nur für Twitch: Login-Name, für den der Live-Status abgefragt wird */
+  twitchLogin?: string
+}

@@ -1,0 +1,620 @@
+/* ---------- Tokens (Dark Mode) ---------- */
+:root {
+  --bg: #0d0f14;
+  --panel: #161a22;
+  --panel-2: #1d222c;
+  --border: #2a3040;
+  --text: #e8ebf1;
+  --muted: #8a93a3;
+  --danger: #e53935;
+  --accent: #F2B134;
+  --accent-2: #3B9AE6;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.2;
+}
+h1 {
+  font-size: 1.75rem;
+}
+h2 {
+  font-size: 1.25rem;
+}
+h3 {
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.error {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+.notice {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+}
+code {
+  background: var(--panel-2);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+/* Footer bleibt unten, auch bei wenig Inhalt */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.content {
+  flex: 1;
+  /* In der Flex-Spalte sonst auf Inhaltsbreite geschrumpft */
+  width: 100%;
+}
+
+/* ---------- Top Navigation ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(13, 15, 20, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 0;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.brand-text strong {
+  color: var(--accent);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.brand-text small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.version-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.badge {
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all 0.15s;
+}
+.badge:hover {
+  color: var(--text);
+  border-color: var(--badge);
+}
+.badge.active {
+  background: var(--badge);
+  border-color: var(--badge);
+  color: #0d0f14;
+}
+
+.section-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  /* Nicht zusammendrücken lassen, sonst entsteht eine Scrollleiste */
+  flex-shrink: 0;
+}
+.section-nav a {
+  padding: 0.5rem 0.8rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.section-nav a:hover {
+  color: var(--text);
+}
+.section-nav a.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- Layout ---------- */
+.content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.page-head p {
+  margin: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+/* ---------- Buttons & Forms ---------- */
+button,
+.btn {
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 0.45rem 0.85rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+button:hover,
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0d0f14;
+  font-weight: 600;
+}
+.btn:hover {
+  color: #0d0f14;
+  filter: brightness(1.08);
+}
+.danger {
+  color: var(--danger);
+}
+.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.icon-btn {
+  padding: 0.1rem 0.5rem;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+input,
+select {
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.form h3 {
+  margin: 0;
+}
+.admin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+  width: auto;
+}
+.admin-toggle input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+/* ---------- Gildenroster ---------- */
+.frame-wrap {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.frame-wrap iframe {
+  display: block;
+  width: 100%;
+  height: min(78vh, 900px);
+  min-height: 480px;
+  border: 0;
+}
+
+/* ---------- Raids ---------- */
+.raids-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.event-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.event {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+}
+.event.active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.event-date {
+  font-size: 0.75rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.board-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.board-head h2 {
+  margin: 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.column {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.column[data-role='tank'] h3 {
+  color: #4a9eff;
+}
+.column[data-role='healer'] h3 {
+  color: #4cd964;
+}
+.column[data-role='dps'] h3 {
+  color: #ff6b6b;
+}
+.event-head {
+  min-width: 0;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pencil {
+  padding: 0.25rem 0.4rem;
+  color: var(--muted);
+}
+.pencil svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 360px;
+}
+.edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.page-error {
+  margin-bottom: 1rem;
+}
+.success {
+  color: #4cd964;
+  font-size: 0.85rem;
+  margin: 0;
+}
+.signup-form,
+.waitlist {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.signup-form h3,
+.waitlist h3 {
+  margin: 0 0 0.5rem;
+}
+.signup-form .error,
+.signup-form .success {
+  margin-top: 0.5rem;
+}
+.signup-fields {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.2fr auto;
+  gap: 0.5rem;
+}
+.waitlist table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.waitlist th,
+.waitlist td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.waitlist th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+.waitlist tbody tr[draggable='true'] {
+  cursor: grab;
+}
+.waitlist tbody tr.dragging {
+  opacity: 0.4;
+}
+.wl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.waitlist .hint {
+  margin: 0.5rem 0 0;
+}
+@media (max-width: 800px) {
+  .signup-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.slot-item[draggable='true'] {
+  cursor: grab;
+}
+.slot-item.dragging {
+  opacity: 0.4;
+}
+.column.drop-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.slot-form {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 800px) {
+  .raids-layout {
+    grid-template-columns: 1fr;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .content {
+    padding: 1rem 16px 2rem;
+  }
+  .topbar-inner {
+    padding: 0.6rem 16px;
+  }
+  .brand-text strong {
+    font-size: 1.1rem;
+  }
+  h1 {
+    font-size: 1.4rem;
+  }
+}
+
+.section-title {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.list-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 1rem 0;
+}
+.board .board-head {
+  margin-bottom: 0;
+  padding-bottom: 1rem;
+}
+.board > .signup-form,
+.board > .columns,
+.board > .waitlist {
+  margin: 0;
+  padding: 1.25rem 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--accent);
+  border-radius: 0;
+}
+
+/* Spaltenkopf (Titel, Hinzufügen) bleibt beim Scrollen oben; Liste darunter */
+.column-head {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 2;
+  background: var(--bg);
+}
+.column-head .col-title {
+  margin: 0;
+  padding: 0 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.column-head .slot-form {
+  margin: 0;
+  padding: 0.5rem 0;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Mehr Luft vor und nach den Trennlinien zwischen den Bereichen */
+.board .board-head {
+  padding-bottom: 1.75rem;
+}
+.board > .signup-form,
+.board > .columns,
+.board > .waitlist {
+  padding: 1.75rem 0;
+}
+
+/* Fehlermeldungen: fester Platz unter dem Inhalt, damit das Layout beim Erscheinen nicht springt */
+.msg-slot {
+  min-height: 1.3rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+.board > .columns-section {
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--accent);
+}
+.board > .columns-section > .columns {
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.board > .signup-form,
+.board > .waitlist {
+  /* Kader hat eigenen Bereich, siehe columns-section */
+}
+
+/* Gleicher Abstand oben und unten an jeder Trennlinie; Fehlermeldungen liegen im unteren Bereich */
+.board .board-head {
+  padding-bottom: 2.2rem;
+}
+.board > .signup-form,
+.board > .columns-section,
+.board > .waitlist {
+  padding: 2.2rem 0;
+}
+.msg-slot {
+  margin: 0.4rem 0 0;
+}
+
+/* Trennlinien zwischen Titel, Anmeldung, Kader und Warteliste in Akzentfarbe */
+.board > .signup-form,
+.board > .columns-section,
+.board > .waitlist {
+  border-top: 1px solid var(--accent);
+}
