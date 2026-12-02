@@ -24,7 +24,8 @@ const section = computed(() => route.path.split('/')[2] || 'roster')
 const sections = [
   { key: 'roster', label: 'Gildenroster' },
   { key: 'raids', label: 'Events' },
-  { key: 'streamer', label: 'Streamer' },
+  // TODO: Streamer-Reiter wieder aktivieren, sobald StreamersView ausgebaut ist
+  // { key: 'streamer', label: 'Streamer' },
 ]
 
 // Akzentfarben aus dem Wappen der Gilde; bis es geladen ist, die Config-Farben
