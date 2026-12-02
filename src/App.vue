@@ -24,6 +24,7 @@ const section = computed(() => route.path.split('/')[2] || 'roster')
 const sections = [
   { key: 'roster', label: 'Gildenroster' },
   { key: 'raids', label: 'Events' },
+  { key: 'polls', label: 'Umfragen' },
   // TODO: Streamer-Reiter wieder aktivieren, sobald StreamersView ausgebaut ist
   // { key: 'streamer', label: 'Streamer' },
 ]

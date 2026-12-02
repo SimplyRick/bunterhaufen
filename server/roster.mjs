@@ -273,6 +273,79 @@ function writeStore() {
   return job
 }
 
+// ---------- Umfragen (data/polls.json, je Version getrennt) ----------
+const POLLS_FILE = join(ROOT, 'data', 'polls.json')
+let pollCache = null
+
+async function readPolls() {
+  if (!pollCache) {
+    try {
+      pollCache = JSON.parse(await readFile(POLLS_FILE, 'utf8'))
+    } catch {
+      pollCache = {}
+    }
+    for (const v of Object.keys(GUILDS)) pollCache[v] ??= []
+  }
+  return pollCache
+}
+
+function writePolls() {
+  const job = writeQueue.then(async () => {
+    await mkdir(dirname(POLLS_FILE), { recursive: true })
+    await writeFile(POLLS_FILE, JSON.stringify(pollCache, null, 2))
+  })
+  writeQueue = job.catch(() => {})
+  return job
+}
+
+// Neue Umfrage prüfen; IDs vergibt immer der Server
+function cleanPoll(p) {
+  if (typeof p.title !== 'string' || !p.title.trim()) throw httpError(400, 'Titel fehlt')
+  if (!Array.isArray(p.questions) || p.questions.length === 0) throw httpError(400, 'Mindestens eine Frage nötig')
+  const questions = p.questions.map((q) => {
+    if (typeof q?.text !== 'string' || !q.text.trim()) throw httpError(400, 'Fragetext fehlt')
+    const options = Array.isArray(q.options) ? q.options : []
+    if (options.length < 2) throw httpError(400, 'Jede Frage braucht mindestens zwei Antwortoptionen')
+    return {
+      id: randomUUID(),
+      text: q.text.trim().slice(0, 200),
+      multiple: q.multiple === true,
+      options: options.map((o) => {
+        if (typeof o !== 'string' || !o.trim()) throw httpError(400, 'Antwortoption ohne Text')
+        return { id: randomUUID(), text: o.trim().slice(0, 100) }
+      }),
+    }
+  })
+  return {
+    id: randomUUID(),
+    title: p.title.trim().slice(0, 100),
+    description: String(p.description ?? '').trim().slice(0, 500),
+    closed: false,
+    createdAt: new Date().toISOString(),
+    questions,
+    responses: [],
+  }
+}
+
+// Antworten prüfen: jede Frage beantwortet, nur gültige Optionen, bei Einfachauswahl höchstens eine
+function cleanAnswers(poll, raw) {
+  const answers = {}
+  for (const q of poll.questions) {
+    const picked = Array.isArray(raw?.[q.id]) ? [...new Set(raw[q.id].map(String))] : []
+    if (picked.length === 0) throw httpError(400, `Bitte beantworte: ${q.text}`)
+    if (!q.multiple && picked.length > 1) throw httpError(400, `Bei „${q.text}“ ist nur eine Antwort erlaubt`)
+    if (picked.some((id) => !q.options.some((o) => o.id === id))) throw httpError(400, 'Ungültige Antwort')
+    answers[q.id] = picked
+  }
+  return answers
+}
+
+function findPoll(store, version, id) {
+  const poll = store[version].find((p) => p.id === id)
+  if (!poll) throw httpError(404, 'Umfrage nicht gefunden')
+  return poll
+}
+
 function versionParam(url) {
   const v = url.searchParams.get('version') ?? ''
   if (!GUILDS[v]) throw httpError(400, 'Unbekannte Version')
@@ -503,6 +576,103 @@ async function handleApi(req, res, url) {
       await writeStore()
       return sendJson(res, 200, { ok: true })
     }
+  }
+
+  // ---------- Umfragen ----------
+  // Umfragen lesen (öffentlich)
+  if (path === '/api/polls' && method === 'GET') {
+    const version = versionParam(url)
+    const store = await readPolls()
+    return sendJson(res, 200, store[version])
+  }
+
+  // Umfrage anlegen (Admin)
+  if (path === '/api/polls' && method === 'POST') {
+    requireAdmin(req)
+    const version = versionParam(url)
+    const poll = cleanPoll(await readJson(req))
+    const store = await readPolls()
+    store[version].push(poll)
+    await writePolls()
+    return sendJson(res, 201, poll)
+  }
+
+  // Umfrage beenden / wieder öffnen (Admin) und löschen (Admin)
+  const pollMatch = path.match(/^\/api\/polls\/([\w-]+)$/)
+  if (pollMatch) {
+    const [, id] = pollMatch
+    const version = versionParam(url)
+
+    if (method === 'PUT') {
+      requireAdmin(req)
+      const body = await readJson(req)
+      if (typeof body.closed !== 'boolean') throw httpError(400, 'closed fehlt')
+      const store = await readPolls()
+      const poll = findPoll(store, version, id)
+      poll.closed = body.closed
+      await writePolls()
+      return sendJson(res, 200, poll)
+    }
+
+    if (method === 'DELETE') {
+      requireAdmin(req)
+      const store = await readPolls()
+      findPoll(store, version, id)
+      store[version] = store[version].filter((p) => p.id !== id)
+      await writePolls()
+      return sendJson(res, 200, { ok: true })
+    }
+  }
+
+  // Antwort absenden (öffentlich): Charakter wird über Blizzard ermittelt, bestehende Antwort wird überschrieben
+  const pollResponseMatch = path.match(/^\/api\/polls\/([\w-]+)\/responses$/)
+  if (pollResponseMatch && method === 'POST') {
+    const [, id] = pollResponseMatch
+    const version = versionParam(url)
+    const store = await readPolls()
+    const poll = findPoll(store, version, id)
+    if (poll.closed) throw httpError(403, 'Diese Umfrage ist beendet')
+
+    const body = await readJson(req)
+    const name = String(body.name ?? '').trim()
+    const realm = typeof body.realm === 'string' && body.realm.trim() ? body.realm.trim() : null
+    if (!name) throw httpError(400, 'Name fehlt')
+    if (GUILDS[version].realms && !realm) throw httpError(400, 'Realm fehlt')
+    const answers = cleanAnswers(poll, body.answers)
+
+    const parsed = parseSignupName(version, realm ? `${name}-${realm}` : name)
+    const info = await lookupCharacter(version, parsed.name, parsed.realm)
+    const character = {
+      name: GUILDS[version].realms ? info.name : parsed.name,
+      ...(info.realm ? { realm: info.realm } : {}),
+      className: info.className,
+    }
+
+    const now = new Date().toISOString()
+    const key = normKey(character)
+    const existing = poll.responses.find((r) => normKey(r.character) === key)
+    if (existing) {
+      existing.character = character
+      existing.answers = answers
+      existing.updatedAt = now
+    } else {
+      poll.responses.push({ id: randomUUID(), character, answers, createdAt: now, updatedAt: now })
+    }
+    await writePolls()
+    return sendJson(res, 200, poll)
+  }
+
+  // Antwort entfernen (Admin)
+  const pollResponseDelete = path.match(/^\/api\/polls\/([\w-]+)\/responses\/([\w-]+)$/)
+  if (pollResponseDelete && method === 'DELETE') {
+    requireAdmin(req)
+    const [, id, responseId] = pollResponseDelete
+    const version = versionParam(url)
+    const store = await readPolls()
+    const poll = findPoll(store, version, id)
+    poll.responses = poll.responses.filter((r) => r.id !== responseId)
+    await writePolls()
+    return sendJson(res, 200, poll)
   }
 
   throw httpError(404, 'Nicht gefunden')

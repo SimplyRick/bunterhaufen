@@ -52,7 +52,7 @@ export async function endAdminSession() {
 }
 
 // ---------- API ----------
-async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body) headers.set('Content-Type', 'application/json')
   const t = readToken()

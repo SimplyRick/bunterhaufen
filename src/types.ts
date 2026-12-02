@@ -63,6 +63,39 @@ export interface Raid {
   signups: Signup[]
 }
 
+export interface PollOption {
+  id: string
+  text: string
+}
+
+export interface PollQuestion {
+  id: string
+  text: string
+  /** true = mehrere Antworten erlaubt, false = genau eine */
+  multiple: boolean
+  options: PollOption[]
+}
+
+export interface PollResponse {
+  id: string
+  character: Character
+  /** Frage-ID → gewählte Options-IDs */
+  answers: Record<string, string[]>
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Poll {
+  id: string
+  title: string
+  description: string
+  /** Beendet: keine Antworten und Änderungen mehr möglich */
+  closed: boolean
+  createdAt: string
+  questions: PollQuestion[]
+  responses: PollResponse[]
+}
+
 export interface Streamer {
   name: string
   bio: string
