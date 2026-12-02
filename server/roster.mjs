@@ -3,7 +3,7 @@
 // - Admin-Anmeldung über ADMIN_PASSWORD, danach ein Sitzungs-Token
 // - Events und Anmeldungen in data/events.json (gemeinsam für alle Besucher)
 // - Ausliefern der gebauten Vue-App aus dist/
-// Start: node server/roster.mjs  (Port 8787, überschreibbar mit PORT)
+// Start: node server/roster.mjs  (Port 8787, überschreibbar mit PORT; HOST Standard 0.0.0.0; DATA_FILE für den Speicherort von events.json)
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -13,8 +13,10 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(ROOT, 'dist')
-const DATA_FILE = join(ROOT, 'data', 'events.json')
+// DATA_FILE überschreibbar, damit die Daten auf einem persistenten Volume liegen (z. B. Railway)
+const DATA_FILE = process.env.DATA_FILE || join(ROOT, 'data', 'events.json')
 const PORT = Number(process.env.PORT ?? 8787)
+const HOST = process.env.HOST || '0.0.0.0' // Railway/Container braucht 0.0.0.0, nicht 127.0.0.1
 
 try {
   process.loadEnvFile(join(ROOT, '.env'))
@@ -532,6 +534,6 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Server läuft auf http://127.0.0.1:${PORT}`)
+server.listen(PORT, HOST, () => {
+  console.log(`Server läuft auf http://${HOST}:${PORT}`)
 })
