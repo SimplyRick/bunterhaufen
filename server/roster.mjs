@@ -2,6 +2,7 @@
 // - Blizzard-API-Proxy (Roster, Wappen, Charakter-Lookup), Zugangsdaten bleiben hier
 // - Admin-Anmeldung über ADMIN_PASSWORD, danach ein Sitzungs-Token
 // - Events und Anmeldungen in data/events.json (gemeinsam für alle Besucher)
+// - Streamer-Liste in data/streamers.json, Profil und Live-Status über die Twitch-API
 // - Ausliefern der gebauten Vue-App aus dist/
 // Start: node server/roster.mjs  (Port 8787, überschreibbar mit PORT)
 import { createServer } from 'node:http'
@@ -412,6 +413,124 @@ function parseSignupName(version, input) {
   return { name: trimmed.split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') }
 }
 
+// ---------- Twitch (Streamer) ----------
+// Zugangsdaten bleiben auf dem Server (App-Token per Client Credentials).
+const TWITCH_ID = process.env.TWITCH_CLIENT_ID
+const TWITCH_SECRET = process.env.TWITCH_CLIENT_SECRET
+const twitchConfigured = () => Boolean(TWITCH_ID && TWITCH_SECRET)
+
+let twitchToken = null
+let twitchTokenExpires = 0
+
+async function getTwitchToken() {
+  if (twitchToken && Date.now() < twitchTokenExpires - 60_000) return twitchToken
+  if (!twitchConfigured()) throw httpError(503, 'Twitch-Zugang fehlt (TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET in .env)')
+
+  const res = await fetch('https://id.twitch.tv/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: TWITCH_ID,
+      client_secret: TWITCH_SECRET,
+      grant_type: 'client_credentials',
+    }),
+  })
+  if (!res.ok) throw httpError(502, `Twitch-Token-Anfrage fehlgeschlagen (${res.status})`)
+
+  const json = await res.json()
+  twitchToken = json.access_token
+  twitchTokenExpires = Date.now() + json.expires_in * 1000
+  return twitchToken
+}
+
+async function twitchGet(path) {
+  const res = await fetch(`https://api.twitch.tv/helix${path}`, {
+    headers: { 'Client-Id': TWITCH_ID, Authorization: `Bearer ${await getTwitchToken()}` },
+  })
+  if (!res.ok) throw httpError(502, `Twitch API antwortet mit ${res.status}`)
+  return res.json()
+}
+
+// ---------- Streamer (data/streamers.json, je Version getrennt) ----------
+const STREAMERS_FILE = join(ROOT, 'data', 'streamers.json')
+let streamerCache = null
+
+async function readStreamers() {
+  if (!streamerCache) {
+    try {
+      streamerCache = JSON.parse(await readFile(STREAMERS_FILE, 'utf8'))
+    } catch {
+      streamerCache = {}
+    }
+    for (const v of Object.keys(GUILDS)) streamerCache[v] ??= []
+  }
+  return streamerCache
+}
+
+function writeStreamers() {
+  const job = writeQueue.then(async () => {
+    await mkdir(dirname(STREAMERS_FILE), { recursive: true })
+    await writeFile(STREAMERS_FILE, JSON.stringify(streamerCache, null, 2))
+  })
+  writeQueue = job.catch(() => {})
+  return job
+}
+
+// Akzeptiert "name", "@name", "twitch.tv/name" oder eine volle URL
+function parseTwitchLogin(input) {
+  const s = String(input ?? '')
+    .trim()
+    .replace(/^https?:\/\/(www\.|m\.)?twitch\.tv\//i, '')
+    .replace(/^(www\.|m\.)?twitch\.tv\//i, '')
+    .replace(/^@/, '')
+    .replace(/[/?#].*$/, '')
+    .toLowerCase()
+  if (!/^[a-z0-9_]{4,25}$/.test(s)) throw httpError(400, 'Bitte einen Twitch-Namen oder Link eingeben, z. B. twitch.tv/name')
+  return s
+}
+
+// Cache der Live-/Profildaten je Version (Twitch nur minütlich abfragen)
+const STREAMER_MS = 60 * 1000
+const streamerViewCache = new Map()
+
+async function getStreamerView(version) {
+  const hit = streamerViewCache.get(version)
+  if (hit && Date.now() - hit.at < STREAMER_MS) return hit.data
+
+  const entries = (await readStreamers())[version]
+  let profiles = new Map()
+  let live = new Set()
+
+  if (twitchConfigured() && entries.length > 0) {
+    const logins = entries.map((e) => `login=${encodeURIComponent(e.login)}`).join('&')
+    const userLogins = entries.map((e) => `user_login=${encodeURIComponent(e.login)}`).join('&')
+    const [users, streams] = await Promise.all([
+      twitchGet(`/users?${logins}`),
+      twitchGet(`/streams?first=100&${userLogins}`),
+    ])
+    profiles = new Map(users.data.map((u) => [u.login.toLowerCase(), u]))
+    live = new Set(streams.data.map((s) => s.user_login.toLowerCase()))
+  }
+
+  const data = {
+    configured: twitchConfigured(),
+    streamers: entries.map((e) => {
+      const u = profiles.get(e.login)
+      return {
+        id: e.id,
+        login: e.login,
+        displayName: u?.display_name ?? e.login,
+        url: `https://www.twitch.tv/${e.login}`,
+        profileImageUrl: u?.profile_image_url ?? null,
+        bio: u?.description ?? '',
+        live: twitchConfigured() ? live.has(e.login) : null,
+      }
+    }),
+  }
+  streamerViewCache.set(version, { at: Date.now(), data })
+  return data
+}
+
 // ---------- Request-Helfer ----------
 async function readBody(req) {
   let raw = ''
@@ -675,6 +794,45 @@ async function handleApi(req, res, url) {
     poll.responses = poll.responses.filter((r) => r.id !== responseId)
     await writePolls()
     return sendJson(res, 200, poll)
+  }
+
+  // ---------- Streamer ----------
+  // Streamer lesen (öffentlich): Profil, Bio und Live-Status von Twitch
+  if (path === '/api/streamers' && method === 'GET') {
+    const version = versionParam(url)
+    return sendJson(res, 200, await getStreamerView(version))
+  }
+
+  // Streamer hinzufügen (Admin); der Kanal wird bei Twitch geprüft
+  if (path === '/api/streamers' && method === 'POST') {
+    requireAdmin(req)
+    const version = versionParam(url)
+    const login = parseTwitchLogin((await readJson(req)).login)
+    const store = await readStreamers()
+    if (store[version].some((e) => e.login === login)) throw httpError(409, 'Dieser Streamer ist bereits eingetragen')
+
+    const users = await twitchGet(`/users?login=${encodeURIComponent(login)}`)
+    if (!users.data?.length) throw httpError(404, 'Twitch-Kanal nicht gefunden')
+
+    const entry = { id: randomUUID(), login, createdAt: new Date().toISOString() }
+    store[version].push(entry)
+    await writeStreamers()
+    streamerViewCache.delete(version)
+    return sendJson(res, 201, entry)
+  }
+
+  // Streamer entfernen (Admin)
+  const streamerMatch = path.match(/^\/api\/streamers\/([\w-]+)$/)
+  if (streamerMatch && method === 'DELETE') {
+    requireAdmin(req)
+    const [, id] = streamerMatch
+    const version = versionParam(url)
+    const store = await readStreamers()
+    if (!store[version].some((e) => e.id === id)) throw httpError(404, 'Streamer nicht gefunden')
+    store[version] = store[version].filter((e) => e.id !== id)
+    await writeStreamers()
+    streamerViewCache.delete(version)
+    return sendJson(res, 200, { ok: true })
   }
 
   throw httpError(404, 'Nicht gefunden')

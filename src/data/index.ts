@@ -1,9 +1,10 @@
-import type { GameVersion, Raid, Streamer } from '../types'
+import type { GameVersion, Raid } from '../types'
 import * as retail from './retail'
 import * as forever from './forever'
 
 // Alle Daten sind strikt nach Version getrennt.
-export const DATA: Record<GameVersion, { streamers: Streamer[]; raids: Raid[] }> = {
-  retail: { streamers: retail.streamers, raids: retail.raids },
-  forever: { streamers: forever.streamers, raids: forever.raids },
+// Streamer kommen vom Server (data/streamers.json), nicht aus dieser Datei.
+export const DATA: Record<GameVersion, { raids: Raid[] }> = {
+  retail: { raids: retail.raids },
+  forever: { raids: forever.raids },
 }

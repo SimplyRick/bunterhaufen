@@ -96,12 +96,22 @@ export interface Poll {
   responses: PollResponse[]
 }
 
+/** Streamer wie vom Server ausgeliefert (Daten von Twitch, siehe server/roster.mjs) */
 export interface Streamer {
-  name: string
-  bio: string
-  platform: 'twitch' | 'youtube' | 'kick'
+  id: string
+  /** Twitch-Login (kleingeschrieben) */
+  login: string
+  displayName: string
   /** Direkter Link zum Kanal */
   url: string
-  /** Nur für Twitch: Login-Name, für den der Live-Status abgefragt wird */
-  twitchLogin?: string
+  profileImageUrl: string | null
+  /** Bio aus dem Twitch-Profil */
+  bio: string
+  /** true = live, false = offline, null = Twitch nicht konfiguriert */
+  live: boolean | null
+}
+
+export interface StreamerList {
+  configured: boolean
+  streamers: Streamer[]
 }
