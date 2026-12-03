@@ -12,14 +12,16 @@ npm run build    # Type-Check + Produktionsbuild nach dist/
 
 ## Struktur der Daten
 
-- `src/data/retail.ts` / `src/data/forever.ts`: Streamer (und Raid-Seeds) je Version
+- `src/data/retail.ts` / `src/data/forever.ts`: Raid-Seeds je Version
+- `data/streamers.json`: Streamer-Liste je Version (wird im Admin-Modus auf der Streamer-Seite gepflegt, Route `/<version>/streamer`, bewusst nicht in der Navigation)
 - `src/config/versions.ts`: Gildennamen, Armory-URLs, Akzentfarben je Version
 - Raids werden im **Admin-Modus** (Checkbox auf der Raid-Seite) angelegt und in `localStorage` gespeichert
 
 ## Live-Status (Twitch)
 
-`.env.example` nach `.env` kopieren und `VITE_TWITCH_CLIENT_ID` / `VITE_TWITCH_TOKEN` setzen.
-Ohne diese Werte werden Streamer ohne Live-Anzeige dargestellt.
+`.env.example` nach `.env` kopieren und `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` setzen.
+Die Abfrage läuft über den Server (Zugangsdaten bleiben privat). Profilbild, Bio und Live-Status kommen von Twitch
+und werden minütlich aktualisiert. Ohne diese Werte werden Streamer ohne Twitch-Daten angezeigt.
 
 ## Bekannte Einschränkungen
 

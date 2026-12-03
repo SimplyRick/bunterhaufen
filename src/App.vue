@@ -25,8 +25,7 @@ const sections = [
   { key: 'roster', label: 'Gildenroster' },
   { key: 'raids', label: 'Events' },
   { key: 'polls', label: 'Umfragen' },
-  // TODO: Streamer-Reiter wieder aktivieren, sobald StreamersView ausgebaut ist
-  // { key: 'streamer', label: 'Streamer' },
+  { key: 'streamer', label: 'Streamer' },
 ]
 
 // Akzentfarben aus dem Wappen der Gilde; bis es geladen ist, die Config-Farben
